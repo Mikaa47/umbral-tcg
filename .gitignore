@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+datos/*.sqlite3
+datos/*.sqlite3-*
+revision_memoria*/
+revision_guia/
+capturas_memoria/
+~$*.docx
+Documentos PFC-20261209/
+Memoria Umbral TCG - borrador.docx
+servidor_tienda*.log
