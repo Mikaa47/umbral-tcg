@@ -14,7 +14,7 @@ No necesita instalar paquetes de Python ni un servidor de base de datos. Utiliza
 
 ## Inicio
 
-En Windows, iniciar la tienda con doble clic en `iniciar_tienda.bat`. Si el servidor no está abierto, el archivo lo inicia; después abre Umbral automáticamente en el navegador predeterminado. Deja abierta la ventana «Servidor Umbral TCG» mientras uses la web. Si ya hay un servidor en el puerto 8000, abre el navegador sin iniciar otro.
+En Windows, iniciar la tienda con doble clic en `iniciar_tienda.bat`. Si ya está abierta una versión de Umbral iniciada desde esta carpeta, el acceso directo la reinicia para cargar los últimos cambios; después abre la tienda en el navegador predeterminado. Deja abierta la ventana «Servidor Umbral TCG» mientras uses la web. Si el puerto 8000 lo ocupa otra aplicación, el acceso directo conserva ese proceso y muestra el aviso.
 
 También se puede iniciar desde una terminal abierta en esta carpeta con `python tienda.py` (o `py -3 tienda.py`, si ese es el comando disponible). No necesita instalar paquetes adicionales.
 
@@ -35,7 +35,8 @@ También se puede usar **Comprar ahora** desde una ficha para confirmar directam
 | Ruta | Función |
 | --- | --- |
 | `tienda.py` | Servidor HTTP, vistas, carrito, validaciones y pedidos. |
-| `estilos.css` | Diseño y adaptación de la interfaz. |
+| `estilos.css` | Diseño adaptable, colores, animaciones y estados de interacción. |
+| `interacciones.js` | Búsqueda y filtros en vivo, favoritos, selectores de cantidad y animaciones de entrada. |
 | `iniciar_tienda.bat` | Acceso directo para iniciar el servidor en Windows. |
 | `datos/esquema.sql` | Definición inicial de la base de datos. |
 | `datos/tienda.sqlite3` | Base local persistente, creada al iniciar. |
