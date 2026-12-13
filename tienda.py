@@ -131,11 +131,11 @@ class Tienda(BaseHTTPRequestHandler):
         finally:
             conexion.close()
         consulta = html.escape(parse_qs(urlsplit(self.path).query).get("q", [""])[0], quote=True)
-        return f"""<div class="barra-anuncio"><span>UMBRAL TCG</span><span>Descubre tu próxima historia · Compra de demostración sin pagos</span><span>Envío: no disponible en esta versión</span></div>
+        return f"""<div class="barra-anuncio"><span>UMBRAL TCG</span><span>Una selección para descubrir tu próxima carta favorita</span><span>Proyecto académico · Demo local</span></div>
 <header class="cabecera"><a class="marca" href="/" aria-label="Umbral TCG, inicio"><img src="/imagenes/logo-umbral.png" alt=""><span>UMBRAL<small>TCG · CARTAS Y COLECCIÓN</small></span></a>
 <form class="busqueda-global" action="/" method="get" role="search"><label class="solo-lectores" for="buscar-cabecera">Buscar en Umbral TCG</label><input id="buscar-cabecera" type="search" name="q" value="{consulta}" placeholder="Busca una expansión, caja o sobre…" autocomplete="off"><button type="submit" aria-label="Buscar">⌕</button></form>
-<nav class="acciones-cabecera" aria-label="Acciones principales"><a class="enlace-contacto" href="/contacto">Contacto</a><a class="enlace-carrito" href="/carrito" aria-label="Carrito, {cantidad} artículos"><span class="icono-carrito" aria-hidden="true">♧</span><span>Carrito</span><span class="contador-carrito">{cantidad}</span></a></nav></header>
-<nav class="navegacion-categorias" aria-label="Categorías de la tienda"><a href="/#catalogo">Pokémon TCG</a><a href="/?categoria=30.%C2%BA%20aniversario#catalogo" data-categoria="30.º aniversario">30.º aniversario</a><a href="/?categoria=Cajas%20japonesas#catalogo" data-categoria="Cajas japonesas">Cajas japonesas</a><a href="/?categoria=Sobres%20japoneses#catalogo" data-categoria="Sobres japoneses">Sobres japoneses</a><a href="/contacto">Sobre Umbral</a><span>Catálogo de demostración</span></nav>"""
+<nav class="acciones-cabecera" aria-label="Acciones principales"><a class="enlace-contacto" href="/contacto">Contacto</a><a class="enlace-carrito" href="/carrito" aria-label="Abrir carrito, {cantidad} artículos"><svg class="icono-carrito" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg><span class="solo-lectores">Carrito</span><span class="contador-carrito">{cantidad}</span></a></nav></header>
+<nav class="navegacion-categorias" aria-label="Categorías de la tienda"><a href="/#catalogo">Pokémon TCG</a><a href="/?categoria=30.%C2%BA%20aniversario#catalogo" data-categoria="30.º aniversario">30.º aniversario</a><a href="/?categoria=Cajas%20japonesas#catalogo" data-categoria="Cajas japonesas">Cajas japonesas</a><a href="/?categoria=Sobres%20japoneses#catalogo" data-categoria="Sobres japoneses">Sobres japoneses</a><a href="/contacto">Sobre Umbral</a></nav>"""
 
     @staticmethod
     def pie_tienda():
@@ -259,7 +259,7 @@ class Tienda(BaseHTTPRequestHandler):
             '<form method="post" action="/carrito/comprar"><button type="submit">Continuar <span aria-hidden="true">↗</span></button></form>'
             '<small>La compra es una simulación. No se realiza ningún pago ni envío.</small></aside></div>'
             if filas else
-            '<div class="carrito-vacio"><span class="vacio-icono" aria-hidden="true">♧</span><h2>Tu carrito está esperando.</h2><p>Añade una caja o un sobre y aparecerá aquí.</p><a class="boton-principal" href="/#catalogo">Explorar catálogo <span aria-hidden="true">↗</span></a></div>'
+            '<div class="carrito-vacio"><span class="vacio-icono" aria-hidden="true"><svg class="icono-carrito" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg></span><h2>Tu carrito está esperando.</h2><p>Añade una caja o un sobre y aparecerá aquí.</p><a class="boton-principal" href="/#catalogo">Explorar catálogo <span aria-hidden="true">↗</span></a></div>'
         )
         pagina = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
