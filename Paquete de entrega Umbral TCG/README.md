@@ -4,7 +4,7 @@ Tienda local de demostración para productos del juego de cartas coleccionables 
 
 La aplicación es académica y local: no cobra pagos, no gestiona envíos y no está publicada en Internet. Los precios, el stock y el correo de contacto son datos de demostración.
 
-**Repositorio público del proyecto:** [github.com/Mikaa47/umbral-tcg](https://github.com/Mikaa47/umbral-tcg). Este enlace identifica el repositorio; el proyecto se debe subir allí para que el profesorado pueda consultar sus archivos y commits.
+**Repositorio público del proyecto:** [github.com/Mikaa47/umbral-tcg](https://github.com/Mikaa47/umbral-tcg). El código y la documentación del proyecto están publicados allí con commits separados y mensajes descriptivos.
 
 ## Inicio rápido en Windows
 
@@ -77,7 +77,7 @@ Las pruebas utilizan una base temporal y no modifican el catálogo ni los pedido
 - [x] Memoria con los apartados exigidos, aplicación local, README completo, presentación y guía de defensa.
 - [x] Esquema SQL, datos de prueba iniciales y pasos de puesta en marcha documentados.
 - [ ] Vídeo de la demostración: **pendiente de grabar e incorporar**; es obligatorio.
-- [ ] Repositorio remoto con commits: el repositorio público ya está creado en GitHub. Falta publicar los archivos del proyecto y comprobar que el historial incluye los commits requeridos.
+- [x] Repositorio remoto público con el código, la documentación y commits descriptivos.
 - [ ] Entrega formal: subir memoria, proyecto, diapositivas y vídeo a la plataforma indicada por el tutor antes del **14 de diciembre a las 20:00**.
 
 ## Límites
