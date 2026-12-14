@@ -14,7 +14,7 @@ No necesita instalar paquetes de Python ni un servidor de base de datos. Utiliza
 
 ## Inicio
 
-En Windows, iniciar la tienda con doble clic en `iniciar_tienda.bat`. El lanzador inicia el servidor, espera a comprobar que responde y abre Chrome directamente. Reutiliza la tienda si ya está abierta con el mismo código; en caso contrario elige un puerto libre entre 8000 y 8010. El servidor se ejecuta en segundo plano.
+En Windows, abrir esta carpeta y hacer doble clic en `iniciar_tienda.bat`. Ese archivo sirve como acceso de inicio: inicia la tienda y abre Chrome automáticamente cuando detecta que el servidor responde. Reutiliza la tienda si ya está abierta con el mismo código; en caso contrario elige un puerto libre entre 8000 y 8010. El servidor se ejecuta en segundo plano. Para que funcione en otro ordenador, debe tener Python 3.12 o posterior instalado y permitir ejecutar el archivo `.bat`.
 
 También se puede iniciar desde una terminal abierta en esta carpeta con `python tienda.py` (o `py -3 tienda.py`, si ese es el comando disponible). No necesita instalar paquetes adicionales.
 
@@ -42,8 +42,10 @@ También se puede usar **Comprar ahora** desde una ficha para confirmar directam
 | `datos/tienda.sqlite3` | Base local persistente, creada al iniciar. |
 | `imagenes/` | Logotipo y composiciones visuales. |
 | `pruebas/test_compra.py` | Pruebas de compra y control de stock. |
-| `Memoria Umbral TCG.docx` | Memoria del proyecto basada en la plantilla del centro. |
-| `Guía de defensa TCG.docx` | Explicación sencilla para preparar la defensa. |
+| `Documentación/Memoria Umbral TCG.pdf` | Memoria final del proyecto. |
+| `Documentación/Presentacion Umbral TCG.pdf` | Diapositivas de apoyo para la defensa. |
+| `Documentación/Demo Umbral TCG.mp4` | Demo visual guiada de la aplicación. |
+| `Evidencias/Capturas/` | Capturas actuales de catálogo, ficha, carrito, pedido y contacto. |
 
 ## Base de datos
 
