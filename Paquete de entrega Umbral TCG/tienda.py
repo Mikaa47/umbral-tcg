@@ -1,9 +1,14 @@
 """Catálogo local de la tienda TCG. Ejecutar con: python tienda.py"""
 
 import html
+import hashlib
+import errno
+import os
 import re
 import secrets
 import sqlite3
+import sys
+import traceback
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 
 
 ROOT = Path(__file__).parent
+SOURCE_HASH = hashlib.sha256(Path(__file__).read_bytes()).hexdigest().upper()
 DATABASE = ROOT / "datos" / "tienda.sqlite3"
 PRODUCTOS_INICIALES = (
     ("30.º aniversario", "Celebración 30.º Aniversario · Lote de 6 sobres", "Español",
@@ -99,7 +105,19 @@ def euros(centimos):
     return f"{centimos / 100:.2f}".replace(".", ",") + " €"
 
 
+class ServidorTienda(ThreadingHTTPServer):
+    # En Windows, reutilizar la dirección permite que varias copias compartan el puerto.
+    allow_reuse_address = False
+    allow_reuse_port = False
+
+
 class Tienda(BaseHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Umbral-Version", "2026-12-14")
+        self.send_header("X-Umbral-Source", SOURCE_HASH)
+        super().end_headers()
+
     def iniciar_sesion(self):
         cookie = SimpleCookie()
         try:
@@ -133,7 +151,7 @@ class Tienda(BaseHTTPRequestHandler):
         consulta = html.escape(parse_qs(urlsplit(self.path).query).get("q", [""])[0], quote=True)
         return f"""<div class="barra-anuncio"><span>UMBRAL TCG</span><span>Una selección para descubrir tu próxima carta favorita</span><span>Proyecto académico · Demo local</span></div>
 <header class="cabecera"><a class="marca" href="/" aria-label="Umbral TCG, inicio"><img src="/imagenes/logo-umbral.png" alt=""><span>UMBRAL<small>TCG · CARTAS Y COLECCIÓN</small></span></a>
-<form class="busqueda-global" action="/" method="get" role="search"><label class="solo-lectores" for="buscar-cabecera">Buscar en Umbral TCG</label><input id="buscar-cabecera" type="search" name="q" value="{consulta}" placeholder="Busca una expansión, caja o sobre…" autocomplete="off"><button type="submit" aria-label="Buscar">⌕</button></form>
+<form class="busqueda-global" action="/#catalogo" method="get" role="search"><label class="solo-lectores" for="buscar-cabecera">Buscar en Umbral TCG</label><input id="buscar-cabecera" type="search" name="q" value="{consulta}" placeholder="Busca una expansión, caja o sobre…" autocomplete="off"><button type="submit" aria-label="Buscar">⌕</button></form>
 <nav class="acciones-cabecera" aria-label="Acciones principales"><a class="enlace-contacto" href="/contacto">Contacto</a><a class="enlace-carrito" href="/carrito" aria-label="Abrir carrito, {cantidad} artículos"><svg class="icono-carrito" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg><span class="solo-lectores">Carrito</span><span class="contador-carrito">{cantidad}</span></a></nav></header>
 <nav class="navegacion-categorias" aria-label="Categorías de la tienda"><a href="/#catalogo">Pokémon TCG</a><a href="/?categoria=30.%C2%BA%20aniversario#catalogo" data-categoria="30.º aniversario">30.º aniversario</a><a href="/?categoria=Cajas%20japonesas#catalogo" data-categoria="Cajas japonesas">Cajas japonesas</a><a href="/?categoria=Sobres%20japoneses#catalogo" data-categoria="Sobres japoneses">Sobres japoneses</a><a href="/contacto">Sobre Umbral</a></nav>"""
 
@@ -180,7 +198,6 @@ class Tienda(BaseHTTPRequestHandler):
             return
         nombre = html.escape(producto["nombre"])
         imagen = IMAGENES.get(producto["nombre"], "")
-        aviso_imagen = '<span class="visual-aviso">Imagen de la expansión</span>' if producto["formato"] == "Caja" else ""
         compra = (
             f'<form class="compra-ficha" method="post" action="/comprar">'
             f'<input type="hidden" name="producto_id" value="{producto_id}">'
@@ -194,7 +211,9 @@ class Tienda(BaseHTTPRequestHandler):
         )
         aviso = (
             '<p class="aviso aviso-error" role="alert">No quedan tantas unidades. Consulta las existencias y prueba de nuevo.</p>'
-            if parametros.get("aviso", [""])[0] == "agotado" else ""
+            if parametros.get("aviso", [""])[0] == "agotado" else
+            '<p class="aviso" role="status">Añadido al carrito. <a href="/carrito">Ver carrito →</a></p>'
+            if parametros.get("aviso", [""])[0] == "anadido" else ""
         )
         pagina = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -204,7 +223,8 @@ class Tienda(BaseHTTPRequestHandler):
 <div class="ficha-contenido"><div class="ficha-visual producto-visual"><div class="visual-arco" aria-hidden="true"></div>
 <img class="foto-producto" src="/imagenes/{imagen}" alt="{nombre}">
 <span class="sello-umbral" aria-label="Umbral TCG"><img src="/imagenes/logo-umbral.png" alt=""></span>
-{aviso_imagen}</div><div class="ficha-info">
+{'<p class="imagen-aclaracion">Imagen de la expansión · Producto: caja sellada</p>' if producto["formato"] == "Caja" else ""}
+</div><div class="ficha-info">
 <p class="eyebrow">{html.escape(producto["categoria"])}</p><h1>{nombre}</h1>
 <p class="ficha-meta">{html.escape(producto["idioma"])} · {html.escape(producto["formato"])}</p>
 <p class="ficha-descripcion">{html.escape(producto["descripcion"])}</p>
@@ -256,7 +276,7 @@ class Tienda(BaseHTTPRequestHandler):
             f'{aviso}<div class="cart-layout"><div class="carrito-lista">{"".join(filas)}</div>'
             f'<aside class="carrito-final"><span class="eyebrow">RESUMEN DEL PEDIDO</span><p><span>Subtotal</span><strong>{euros(total)}</strong></p>'
             '<div class="linea-resumen"><span>Envío</span><span>No disponible en la demo</span></div>'
-            '<form method="post" action="/carrito/comprar"><button type="submit">Continuar <span aria-hidden="true">↗</span></button></form>'
+            '<form method="post" action="/carrito/comprar"><button type="submit">Confirmar pedido <span aria-hidden="true">↗</span></button></form>'
             '<small>La compra es una simulación. No se realiza ningún pago ni envío.</small></aside></div>'
             if filas else
             '<div class="carrito-vacio"><span class="vacio-icono" aria-hidden="true"><svg class="icono-carrito" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L21 9H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg></span><h2>Tu carrito está esperando.</h2><p>Añade una caja o un sobre y aparecerá aquí.</p><a class="boton-principal" href="/#catalogo">Explorar catálogo <span aria-hidden="true">↗</span></a></div>'
@@ -403,12 +423,12 @@ class Tienda(BaseHTTPRequestHandler):
                 f'<article class="tarjeta" data-reveal><div class="producto-visual">'
                 f'<a class="enlace-visual" href="/producto?id={producto["id"]}" aria-label="Ver {nombre}">'
                 f'<div class="visual-arco" aria-hidden="true"></div>'
-                f'<img class="foto-producto" src="/imagenes/{imagen}" alt="{descripcion_imagen}" loading="lazy">'
-                f'{"<span class=visual-aviso>Composición de Umbral</span>" if producto["formato"] == "Caja" else ""}</a>'
+                f'<img class="foto-producto" src="/imagenes/{imagen}" alt="{descripcion_imagen}" loading="lazy"></a>'
                 f'<span class="etiqueta-producto">{html.escape(insignia)}</span><button class="favorito" type="button" data-favorito="{producto["id"]}" aria-label="Guardar {nombre}" aria-pressed="false">♡</button></div>'
                 f'<div class="tarjeta-cuerpo"><div class="tarjeta-meta"><span class="categoria">{categoria}</span>{estado_stock}</div>'
                 f'<h3><a href="/producto?id={producto["id"]}">{nombre}</a></h3><p class="detalle">{idioma} <span aria-hidden="true">·</span> {formato}</p>'
                 f'<p class="descripcion">{descripcion}</p>'
+                + ('<p class="imagen-nota">Imagen de la expansión; producto: caja.</p>' if formato == 'Caja' else '') +
                 f'<div class="tarjeta-pie"><div class="precio">{euros(producto["precio_centimos"])}<small>por unidad</small></div>'
                 f'<a class="ver-detalle" href="/producto?id={producto["id"]}" aria-label="Ver detalles de {nombre}">Detalles <span aria-hidden="true">↗</span></a></div>'
                 f'{boton}</div></article>'
@@ -422,10 +442,10 @@ class Tienda(BaseHTTPRequestHandler):
 <p class="hero-texto">Descubre sobres y cajas Pokémon TCG elegidos para quienes disfrutan cada hallazgo, cada idioma y cada colección.</p>
 <div class="hero-acciones"><a class="boton-principal" href="#catalogo">Explorar productos <span aria-hidden="true">↘</span></a><a class="enlace-hero" href="#selecciones">Ver colecciones</a></div>
 <div class="hero-confianza"><span>✦ Selección para coleccionistas</span><span>✦ Stock de demostración</span></div></div>
-<div class="hero-arte"><div class="hero-anillo" aria-hidden="true"></div><div class="hero-luz" aria-hidden="true"></div>
-<img class="hero-producto" src="/imagenes/aniversario-es.png" alt="Composición de Umbral con el lote de seis sobres del 30.º aniversario en español">
-<div class="hero-sello"><span class="sello-icono" aria-hidden="true">✦</span><span>DESTACADO<br><strong>30.º aniversario</strong></span></div>
-<div class="hero-ficha"><span>UNA EDICIÓN PARA RECORDAR</span><strong>Celebración<br>30.º Aniversario</strong><a href="/?categoria=30.%C2%BA%20aniversario#catalogo" data-categoria="30.º aniversario">Ver selección <b aria-hidden="true">↗</b></a></div></div></section>
+<div class="hero-arte" aria-label="Identidad de Umbral TCG"><div class="hero-emblema">
+<span class="hero-orbita" aria-hidden="true"></span><img class="hero-logo" src="/imagenes/logo-umbral.png" alt="">
+<span class="hero-marca">UMBRAL <b>TCG</b></span><span class="hero-lema">CARTAS · COLECCIÓN · DESCUBRIMIENTO</span>
+</div></div></section>
 <section class="beneficios" aria-label="Información de compra"><div data-reveal><span aria-hidden="true">◈</span><p><strong>Catálogo cuidado</strong><small>Ocho productos seleccionados</small></p></div><div data-reveal><span aria-hidden="true">◉</span><p><strong>Stock visible</strong><small>Unidades de demostración</small></p></div><div data-reveal><span aria-hidden="true">◇</span><p><strong>Compra simulada</strong><small>Sin pagos ni envíos reales</small></p></div></section>
 <section class="selecciones" id="selecciones"><div class="seccion-cabecera"><div><p class="eyebrow">EXPLORA A TU MANERA</p><h2>Busca tu siguiente<br><em>hallazgo.</em></h2></div><p>Elige una colección<br>y empieza a descubrir.</p></div>
 <div class="colecciones-grid"><a href="/?categoria=30.%C2%BA%20aniversario#catalogo" data-categoria="30.º aniversario" class="coleccion-tarjeta coleccion-aniversario" data-reveal><span class="coleccion-index">01 / CELEBRACIÓN</span><span class="coleccion-icono" aria-hidden="true">✦</span><h3>30.º aniversario</h3><span class="coleccion-enlace">Explorar colección <b aria-hidden="true">↗</b></span></a><a href="/?categoria=Cajas%20japonesas#catalogo" data-categoria="Cajas japonesas" class="coleccion-tarjeta coleccion-cajas" data-reveal><span class="coleccion-index">02 / JAPÓN</span><span class="coleccion-icono" aria-hidden="true">月</span><h3>Cajas japonesas</h3><span class="coleccion-enlace">Ver booster boxes <b aria-hidden="true">↗</b></span></a><a href="/?categoria=Sobres%20japoneses#catalogo" data-categoria="Sobres japoneses" class="coleccion-tarjeta coleccion-sobres" data-reveal><span class="coleccion-index">03 / SOBRES</span><span class="coleccion-icono" aria-hidden="true">✧</span><h3>Sobres japoneses</h3><span class="coleccion-enlace">Encontrar sobres <b aria-hidden="true">↗</b></span></a></div></section>
@@ -566,6 +586,25 @@ class Tienda(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    preparar_base()
-    print("Tienda disponible en http://localhost:8000")
-    ThreadingHTTPServer(("localhost", 8000), Tienda).serve_forever()
+    # pythonw no tiene consola: el servidor HTTP necesita un destino para sus registros.
+    if sys.stderr is None:
+        sys.stderr = open(ROOT / "servidor_tienda_error.log", "a", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = open(ROOT / "servidor_tienda.log", "a", encoding="utf-8")
+    try:
+        preparar_base()
+        puerto = int(os.environ.get("UMBRAL_PORT", "8000"))
+        servidor = ServidorTienda(("127.0.0.1", puerto), Tienda)
+    except OSError as error:
+        if error.errno == errno.EADDRINUSE or getattr(error, "winerror", None) == 10048:
+            mensaje = f"El puerto {puerto} ya está ocupado."
+        else:
+            mensaje = str(error)
+        (ROOT / "servidor_tienda_error.log").write_text(mensaje + "\n", encoding="utf-8")
+        sys.exit(1)
+    except Exception:
+        (ROOT / "servidor_tienda_error.log").write_text(traceback.format_exc(), encoding="utf-8")
+        sys.exit(1)
+    (ROOT / "servidor_tienda_error.log").write_text("", encoding="utf-8")
+    (ROOT / "servidor_tienda.log").write_text(f"Tienda disponible en http://127.0.0.1:{puerto}\n", encoding="utf-8")
+    servidor.serve_forever()

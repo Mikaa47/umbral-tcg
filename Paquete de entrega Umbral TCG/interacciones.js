@@ -40,7 +40,19 @@
       resultLabel.textContent = visible === 0
         ? "No hay productos con esos filtros."
         : visible === 1 ? "1 producto" : `${visible} productos`;
+      const url = new URL(location.href);
+      if (query) url.searchParams.set("q", catalogSearch.value.trim());
+      else url.searchParams.delete("q");
+      if (activeCategory !== "Todas") url.searchParams.set("categoria", activeCategory);
+      else url.searchParams.delete("categoria");
+      history.replaceState(null, "", url);
     };
+
+    headerSearch?.form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      updateCatalog();
+      catalog.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
 
     filters.forEach((button) => button.addEventListener("click", () => {
       activeCategory = button.dataset.filtro;
@@ -86,7 +98,7 @@
   document.querySelectorAll(".favorito").forEach((button) => {
     const key = "umbral-favoritos";
     const readFavorites = () => {
-      try { return JSON.parse(localStorage.getItem(key) || "[]"); }
+      try { const saved = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(saved) ? saved : []; }
       catch { return []; }
     };
     const drawState = () => {
@@ -99,7 +111,8 @@
       const favorites = readFavorites();
       const id = button.dataset.favorito;
       const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
-      localStorage.setItem(key, JSON.stringify(next));
+      try { localStorage.setItem(key, JSON.stringify(next)); }
+      catch { button.setAttribute("aria-label", "El navegador no permite guardar favoritos"); }
       drawState();
     });
   });

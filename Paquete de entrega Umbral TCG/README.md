@@ -8,13 +8,13 @@ Tienda local de demostración para productos del juego de cartas coleccionables 
 
 - Python 3.12 o posterior.
 - Navegador web moderno.
-- Puerto 8000 de `localhost` libre.
+- Un puerto local libre entre 8000 y 8010.
 
 No necesita instalar paquetes de Python ni un servidor de base de datos. Utiliza la biblioteca estándar y SQLite.
 
 ## Inicio
 
-En Windows, iniciar la tienda con doble clic en `iniciar_tienda.bat`. El acceso directo inicia el servidor si hace falta y abre Umbral en el navegador predeterminado. Deja abierta la ventana «Servidor Umbral TCG» mientras uses la web. Si acabas de actualizar los archivos y el servidor anterior sigue abierto, cierra su ventana y vuelve a iniciar el acceso directo.
+En Windows, iniciar la tienda con doble clic en `iniciar_tienda.bat`. El lanzador inicia el servidor, espera a comprobar que responde y abre Chrome directamente. Reutiliza la tienda si ya está abierta con el mismo código; en caso contrario elige un puerto libre entre 8000 y 8010. El servidor se ejecuta en segundo plano.
 
 También se puede iniciar desde una terminal abierta en esta carpeta con `python tienda.py` (o `py -3 tienda.py`, si ese es el comando disponible). No necesita instalar paquetes adicionales.
 
@@ -42,9 +42,8 @@ También se puede usar **Comprar ahora** desde una ficha para confirmar directam
 | `datos/tienda.sqlite3` | Base local persistente, creada al iniciar. |
 | `imagenes/` | Logotipo y composiciones visuales. |
 | `pruebas/test_compra.py` | Pruebas de compra y control de stock. |
-| `Documentación/Memoria Umbral TCG.docx` y `.pdf` | Memoria basada en la plantilla del centro. |
-| `Documentación/Presentacion Umbral TCG.pptx` | Apoyo visual para la exposición. |
-| `Documentación/Guía de defensa TCG.docx` y `.pdf` | Guion sencillo para preparar la demo y la defensa. |
+| `Memoria Umbral TCG.docx` | Memoria del proyecto basada en la plantilla del centro. |
+| `Guía de defensa TCG.docx` | Explicación sencilla para preparar la defensa. |
 
 ## Base de datos
 
@@ -63,3 +62,9 @@ Las pruebas usan bases temporales y no modifican `datos/tienda.sqlite3`.
 ## Alcance
 
 La aplicación está enlazada a `localhost` y se ha diseñado para una demostración académica. No incluye cuentas de cliente, panel de administración web, pasarela de pago, envíos ni la infraestructura de seguridad necesaria para publicarse como comercio real.
+
+## Revisión de funcionamiento
+
+La batería automatizada utiliza una base temporal: comprueba compra directa, compra de varios artículos con descuento de stock, cancelación completa cuando falta stock, separación de carritos entre navegadores, cambio y eliminación de unidades y rechazo de cantidades inválidas. Los filtros y búsquedas se conservan al recargar.
+
+Algunas cajas usan imágenes de la expansión como referencia y se señalan expresamente. No todas las imágenes representan el embalaje exacto.

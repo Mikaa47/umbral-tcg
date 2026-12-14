@@ -103,7 +103,7 @@ class CompraCompleta(unittest.TestCase):
                 hilo.start()
                 url = f"http://127.0.0.1:{servidor.server_port}"
                 catalogo = urlopen(url).read().decode()
-                self.assertEqual(catalogo.count('class="enlace-compra"'), 8)
+                self.assertEqual(catalogo.count('class="compra-rapida"'), 8)
                 with closing(tienda.conectar()) as conexion:
                     disponibles = conexion.execute(
                         "SELECT id, stock FROM productos WHERE visible = 1"
@@ -150,11 +150,65 @@ class CompraCompleta(unittest.TestCase):
                 with self.assertRaises(HTTPError) as error:
                     urlopen(url + "/pedido?id=999999")
                 self.assertEqual(error.exception.code, 404)
+                error.exception.close()
             finally:
                 if servidor:
                     servidor.shutdown()
                     servidor.server_close()
                 tienda.DATABASE = base_original
+
+
+class CarritoValidaciones(unittest.TestCase):
+    def setUp(self):
+        self.carpeta = tempfile.TemporaryDirectory()
+        self.base_original = tienda.DATABASE
+        tienda.DATABASE = Path(self.carpeta.name) / "tienda.sqlite3"
+        tienda.preparar_base()
+        self.servidor = ThreadingHTTPServer(("127.0.0.1", 0), tienda.Tienda)
+        threading.Thread(target=self.servidor.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.servidor.server_port}"
+        self.a = build_opener(HTTPCookieProcessor(CookieJar()))
+        self.b = build_opener(HTTPCookieProcessor(CookieJar()))
+
+    def tearDown(self):
+        self.servidor.shutdown()
+        self.servidor.server_close()
+        tienda.DATABASE = self.base_original
+        self.carpeta.cleanup()
+
+    def enviar(self, navegador, ruta, **datos):
+        with navegador.open(Request(self.url + ruta, data=urlencode(datos).encode())) as r:
+            return r.read().decode()
+
+    def test_sesiones_separadas_actualizar_eliminar_y_carrito_vacio(self):
+        ficha = self.enviar(self.a, "/carrito/agregar", producto_id=1, cantidad=1, origen="ficha")
+        self.assertIn("Añadido al carrito", ficha)
+        with self.b.open(self.url + "/carrito") as r:
+            self.assertIn("Tu carrito está esperando", r.read().decode())
+        self.enviar(self.a, "/carrito/actualizar", producto_id=1, cantidad=2)
+        with closing(tienda.conectar()) as c:
+            self.assertEqual(c.execute("SELECT cantidad FROM carritos").fetchone()[0], 2)
+        self.enviar(self.a, "/carrito/actualizar", producto_id=1, cantidad=0)
+        self.enviar(self.a, "/carrito/comprar")
+        with closing(tienda.conectar()) as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM pedidos").fetchone()[0], 0)
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM carritos").fetchone()[0], 0)
+
+    def test_cantidades_invalidas_no_generan_pedidos(self):
+        with closing(tienda.conectar()) as c:
+            stock = c.execute("SELECT stock FROM productos WHERE id=1").fetchone()[0]
+        for cantidad in (-1, 0, 100, "abc", "1.5"):
+            with self.subTest(cantidad=cantidad):
+                try:
+                    self.enviar(self.a, "/comprar", producto_id=1, cantidad=cantidad)
+                except HTTPError as error:
+                    self.assertEqual(error.code, 400)
+                    error.close()
+                else:
+                    self.fail("La cantidad inválida fue aceptada")
+        with closing(tienda.conectar()) as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM pedidos").fetchone()[0], 0)
+            self.assertEqual(c.execute("SELECT stock FROM productos WHERE id=1").fetchone()[0], stock)
 
 
 if __name__ == "__main__":
