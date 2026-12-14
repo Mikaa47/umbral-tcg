@@ -53,14 +53,6 @@ También se puede usar **Comprar ahora** desde una ficha para confirmar directam
 
 Una compra con dos productos crea **un pedido y dos líneas**. La cantidad de una línea expresa unidades, no el número de pedidos. La confirmación utiliza una transacción: si falta stock en una línea, no se guarda ningún cambio parcial.
 
-## Pruebas
-
-```text
-python -m unittest discover -s pruebas -v
-```
-
-Las pruebas usan bases temporales y no modifican `datos/tienda.sqlite3`.
-
 ## Alcance
 
 La aplicación está enlazada a `localhost` y se ha diseñado para una demostración académica. No incluye cuentas de cliente, panel de administración web, pasarela de pago, envíos ni la infraestructura de seguridad necesaria para publicarse como comercio real.
@@ -70,3 +62,4 @@ La aplicación está enlazada a `localhost` y se ha diseñado para una demostrac
 La batería automatizada utiliza una base temporal: comprueba compra directa, compra de varios artículos con descuento de stock, cancelación completa cuando falta stock, separación de carritos entre navegadores, cambio y eliminación de unidades y rechazo de cantidades inválidas. Los filtros y búsquedas se conservan al recargar.
 
 Algunas cajas usan imágenes de la expansión como referencia y se señalan expresamente. No todas las imágenes representan el embalaje exacto.
+
