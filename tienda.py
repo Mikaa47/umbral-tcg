@@ -158,7 +158,7 @@ class Tienda(BaseHTTPRequestHandler):
     @staticmethod
     def pie_tienda():
         return """<footer class="pie-tienda"><div class="pie-marca"><a class="marca" href="/"><img src="/imagenes/logo-umbral.png" alt=""><span>UMBRAL<small>TCG · CARTAS Y COLECCIÓN</small></span></a><p>Un proyecto de tienda para quienes disfrutan descubriendo, coleccionando y compartiendo cartas.</p></div><div><h2>Explorar</h2><a href="/#catalogo">Catálogo</a><a href="/?categoria=30.%C2%BA%20aniversario#catalogo">30.º aniversario</a><a href="/?categoria=Cajas%20japonesas#catalogo">Cajas japonesas</a><a href="/?categoria=Sobres%20japoneses#catalogo">Sobres japoneses</a></div><div><h2>Umbral TCG</h2><a href="/contacto">Contacto</a><span>Demo local · Sin pagos ni envíos</span></div><div class="pie-final"><span>© Umbral TCG · Proyecto académico</span><span>Los precios y el stock son datos de demostración.</span></div></footer>
-<script src="/interacciones.js" defer></script>"""
+<script src="/recursos_web/interacciones.js" defer></script>"""
 
     def redirigir(self, destino):
         self.send_response(303)
@@ -217,7 +217,7 @@ class Tienda(BaseHTTPRequestHandler):
         )
         pagina = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{nombre} — Umbral TCG</title><link rel="stylesheet" href="/estilos.css"></head>
+<title>{nombre} — Umbral TCG</title><link rel="stylesheet" href="/recursos_web/estilos.css"></head>
 <body>{self.cabecera_tienda()}
 <main class="ficha"><a class="volver" href="/#catalogo">← Volver al catálogo</a>
 <div class="ficha-contenido"><div class="ficha-visual producto-visual"><div class="visual-arco" aria-hidden="true"></div>
@@ -283,7 +283,7 @@ class Tienda(BaseHTTPRequestHandler):
         )
         pagina = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Carrito — Umbral TCG</title><link rel="stylesheet" href="/estilos.css"></head>
+<title>Carrito — Umbral TCG</title><link rel="stylesheet" href="/recursos_web/estilos.css"></head>
 <body>{self.cabecera_tienda()}
 <main class="carrito"><a class="volver" href="/#catalogo">← Seguir explorando</a>
 <p class="eyebrow">TU SELECCIÓN</p><h1>Tu carrito</h1><p class="carrito-intro">Revisa las unidades seleccionadas antes de confirmar el pedido de demostración.</p>{contenido}</main>
@@ -293,7 +293,7 @@ class Tienda(BaseHTTPRequestHandler):
     def mostrar_contacto(self):
         pagina = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contacto — Umbral TCG</title><link rel="stylesheet" href="/estilos.css"></head>
+<title>Contacto — Umbral TCG</title><link rel="stylesheet" href="/recursos_web/estilos.css"></head>
 <body>{self.cabecera_tienda()}
 <main class="contacto"><div class="contacto-intro"><a class="volver" href="/#catalogo">← Volver al catálogo</a>
 <p class="eyebrow">HABLEMOS DE CARTAS</p><h1>Al otro lado del umbral.</h1>
@@ -336,7 +336,7 @@ class Tienda(BaseHTTPRequestHandler):
         )
         pagina = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pedido {pedido_id} confirmado — Umbral TCG</title><link rel="stylesheet" href="/estilos.css"></head>
+<title>Pedido {pedido_id} confirmado — Umbral TCG</title><link rel="stylesheet" href="/recursos_web/estilos.css"></head>
 <body>{self.cabecera_tienda()}
 <main class="confirmacion"><div class="confirmacion-tarjeta"><span class="confirmacion-icono" aria-hidden="true">✓</span>
 <p class="eyebrow">COMPRA DE DEMOSTRACIÓN</p><h1>Pedido confirmado</h1>
@@ -351,10 +351,10 @@ class Tienda(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = urlsplit(self.path)
-        if ruta.path in ("/estilos.css", "/interacciones.js"):
-            nombre_archivo = "estilos.css" if ruta.path == "/estilos.css" else "interacciones.js"
+        if ruta.path in ("/recursos_web/estilos.css", "/recursos_web/interacciones.js"):
+            nombre_archivo = ruta.path.rsplit("/", 1)[-1]
             tipo = "text/css; charset=utf-8" if nombre_archivo.endswith(".css") else "text/javascript; charset=utf-8"
-            self.responder(200, (ROOT / nombre_archivo).read_text(encoding="utf-8"), tipo)
+            self.responder(200, (ROOT / "recursos_web" / nombre_archivo).read_text(encoding="utf-8"), tipo)
             return
         imagen = ruta.path.removeprefix("/imagenes/")
         if ruta.path.startswith("/imagenes/") and imagen in set(IMAGENES.values()) | IMAGENES_MARCA:
@@ -435,7 +435,7 @@ class Tienda(BaseHTTPRequestHandler):
             )
         pagina = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Umbral — Tienda TCG</title><link rel="stylesheet" href="/estilos.css"></head>
+<title>Umbral — Tienda TCG</title><link rel="stylesheet" href="/recursos_web/estilos.css"></head>
 <body>{self.cabecera_tienda()}
 <main><section class="hero" aria-labelledby="titulo-portada"><div class="hero-contenido"><p class="eyebrow"><span class="punto-vivo" aria-hidden="true"></span> COLECCIONA LO QUE TE MUEVE</p>
 <h1 id="titulo-portada">Hay historias que empiezan <em>con una carta.</em></h1>
@@ -608,3 +608,4 @@ if __name__ == "__main__":
     (ROOT / "servidor_tienda_error.log").write_text("", encoding="utf-8")
     (ROOT / "servidor_tienda.log").write_text(f"Tienda disponible en http://127.0.0.1:{puerto}\n", encoding="utf-8")
     servidor.serve_forever()
+
